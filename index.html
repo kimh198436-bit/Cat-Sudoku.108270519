@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>甜點數獨與猜密碼｜Chiu Chiu 貓咪甜點小舖</title>
+<style>
+  :root { --berry: #d94e67; --berry-dark: #b8374e; --cream: #fff8f3; --text: #4a3525; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--cream); color: var(--text); font-family: "Microsoft JhengHei", "PingFang TC", sans-serif; }
+  .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .head { background: linear-gradient(135deg,#db2777,#f472b6); color: #fff; border-radius: 18px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .head h1 { margin: 0; font-size: 22px; }
+  .back-btn { background: #fff; color: var(--berry-dark); text-decoration: none; border-radius: 999px; padding: 7px 14px; font-weight: 800; font-size: 13.5px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab { background: #fff; border: 2px solid #f3d5dc; border-radius: 12px; padding: 8px 14px; font-weight: 700; cursor: pointer; color: var(--text); }
+  .tab.active { background: var(--berry); border-color: var(--berry); color: #fff; }
+  .card { background: #fff; border: 2px solid #f3d5dc; border-radius: 18px; padding: 18px; }
+  .panel { display: none; } .panel.active { display: block; }
+  .bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-bottom: 2px dashed #f3d5dc; padding-bottom: 10px; margin-bottom: 14px; }
+  .btn-main { background: var(--berry); color: #fff; border: none; border-radius: 10px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+  .btn-sub { background: #f3e8e2; color: var(--text); border: 1px solid #dec8bc; border-radius: 10px; padding: 7px 12px; font-weight: 700; cursor: pointer; }
+  .sudoku-6 { display: grid; grid-template-columns: repeat(6, 54px); gap: 5px; justify-content: center; margin: 14px auto; }
+  .su-cell { width: 54px; height: 54px; border-radius: 10px; border: 2px solid #e6cfc3; background: #fffaf5; font-size: 26px; display: flex; justify-content: center; align-items: center; cursor: pointer; user-select: none; }
+  .su-cell.fixed { background: #ffe6eb; border-color: #f48fb1; cursor: default; }
+  .su-cell.br-r { margin-right: 6px; } .su-cell.br-b { margin-bottom: 6px; }
+  .mm-slots { display: flex; justify-content: center; gap: 12px; margin: 14px 0; }
+  .mm-slot { width: 64px; height: 64px; border-radius: 16px; border: 3px dashed #f48fb1; background: #fffaf5; font-size: 32px; display: flex; justify-content: center; align-items: center; cursor: pointer; }
+  .mm-palette { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+  .mm-pick { width: 56px; height: 56px; border-radius: 14px; border: 2px solid #f0d5c8; background: #fff; font-size: 28px; cursor: pointer; }
+  .mm-history { max-width: 460px; margin: 14px auto 0; display: flex; flex-direction: column; gap: 8px; }
+  .mm-row { background: #fffaf5; border: 1px solid #f0d5c8; border-radius: 12px; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 22px; }
+  .mm-badge { font-size: 14px; font-weight: 800; background: #ffe6eb; color: #b8374e; padding: 4px 12px; border-radius: 999px; }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: #4a3525; color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; opacity: 0; transition: 0.2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  @media (max-width: 480px) { .sudoku-6 { grid-template-columns: repeat(6, 44px); } .su-cell { width: 44px; height: 44px; font-size: 20px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>🍰 甜點數獨與猜密碼</h1>
+    <a class="back-btn" href="https://kimh198436-bit.github.io/Cat-Dessert.108270519/">🏠 回總首頁</a>
+  </div>
+  <div class="tabs">
+    <button type="button" class="tab active" onclick="sw('p6',this)">甜點 6×6 大數獨</button>
+    <button type="button" class="tab" onclick="sw('p9',this)">貓咪猜密碼（1A2B）</button>
+  </div>
+  <div class="card">
+    <div id="p6" class="panel active">
+      <div class="bar"><h3>🍰 甜點 6×6 大數獨</h3><div style="display:flex;gap:6px;"><button class="btn-sub" onclick="checkSudoku()">🐾 檢查答案</button><button class="btn-main" onclick="initSudoku()">換新盤面</button></div></div>
+      <p style="text-align:center;margin:0;font-size:13.5px;">點擊空格切換 🧈 / 🍓 / 🍪 / 🐱 / 🐟 / 🍵，每行、每列與每個 2×3 區塊皆不可重複！</p>
+      <div class="sudoku-6" id="sudokuGrid"></div>
+    </div>
+    <div id="p9" class="panel">
+      <div class="bar"><h3>🔐 貓咪猜密碼（1A2B 邏輯推理）</h3><div style="display:flex;gap:6px;align-items:center;"><span>剩餘機會：<strong id="mmLeft">8</strong> 次</span><button class="btn-main" onclick="initMM()">換新密碼</button></div></div>
+      <p style="text-align:center;margin:0;font-size:13.5px;"><strong>A</strong>＝圖案與位置都對、<strong>B</strong>＝圖案對但位置錯。</p>
+      <div class="mm-slots" id="mmSlots"></div>
+      <div class="mm-palette" id="mmPalette"></div>
+      <div style="text-align:center;display:flex;justify-content:center;gap:10px;">
+        <button class="btn-sub" onclick="clearMM()">清空重選</button>
+        <button class="btn-main" id="mmBtn" onclick="submitMM()">🐾 送出猜測</button>
+      </div>
+      <div class="mm-history" id="mmHistory"></div>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<script>
+  function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("show"),1900); }
+  function sw(id,el){ document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active")); el.classList.add("active"); document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active")); document.getElementById(id).classList.add("active"); }
+
+  const SU=["","🧈","🍓","🍪","🐱","🐟","🍵"];
+  const PUZ=[[[1,0,3,0,5,0],[0,5,0,1,0,3],[2,0,4,0,6,0],[0,6,0,2,0,4],[3,0,5,0,1,0],[0,1,0,3,0,5]],[[0,2,0,4,0,6],[4,0,6,0,2,0],[0,3,0,5,0,1],[5,0,1,0,3,0],[0,4,0,6,0,2],[6,0,2,0,4,0]]];
+  let suB=[],suF=[];
+  function initSudoku(){ const p=PUZ[Math.floor(Math.random()*PUZ.length)]; suB=p.map(r=>[...r]); suF=p.map(r=>r.map(v=>v!==0)); renderSu(); }
+  function renderSu(){ const g=document.getElementById("sudokuGrid"); g.innerHTML=""; for(let r=0;r<6;r++) for(let c=0;c<6;c++){ const d=document.createElement("div"); d.className="su-cell"+(suF[r][c]?" fixed":"")+(c===2?" br-r":"")+(r===1||r===3?" br-b":""); d.textContent=SU[suB[r][c]]; if(!suF[r][c]) d.onclick=()=>{ suB[r][c]=(suB[r][c]+1)%7; renderSu(); }; g.appendChild(d); } }
+  function checkSudoku(){ for(let i=0;i<6;i++){ const r=new Set(suB[i]),c=new Set(suB.map(x=>x[i])); if(r.has(0)||r.size<6||c.has(0)||c.size<6) return toast("還有空白或行／列重複喔！"); } for(let br=0;br<6;br+=2) for(let bc=0;bc<6;bc+=3){ const b=new Set([suB[br][bc],suB[br][bc+1],suB[br][bc+2],suB[br+1][bc],suB[br+1][bc+1],suB[br+1][bc+2]]); if(b.size<6) return toast("2×3 方格內有重複圖示！"); } toast("🎉 6×6 甜點大數獨過關！"); }
+
+  const POOL=["🐱","🧈","🍓","🍪","🐟","🍵"]; let sec=[],inp=[],left=8,done=false;
+  function initMM(){ sec=[...POOL].sort(()=>Math.random()-0.5).slice(0,4); inp=[]; left=8; done=false; document.getElementById("mmLeft").textContent=left; document.getElementById("mmHistory").innerHTML=""; document.getElementById("mmBtn").disabled=false; rSlots(); document.getElementById("mmPalette").innerHTML=POOL.map(ic=>`<button class="mm-pick" onclick="pickMM('${ic}')">${ic}</button>`).join(""); }
+  function rSlots(){ document.getElementById("mmSlots").innerHTML=[0,1,2,3].map(i=>`<div class="mm-slot" onclick="rmMM(${i})">${inp[i]||""}</div>`).join(""); }
+  function pickMM(ic){ if(done||inp.length>=4) return; if(inp.includes(ic)) return toast("密碼不會重複圖案喔！"); inp.push(ic); rSlots(); }
+  function rmMM(i){ if(done||!inp[i]) return; inp.splice(i,1); rSlots(); }
+  function clearMM(){ inp=[]; rSlots(); }
+  function submitMM(){ if(done||inp.length<4) return toast("請選滿 4 個圖案！"); let A=0,B=0; inp.forEach((ic,i)=>{ if(ic===sec[i]) A++; else if(sec.includes(ic)) B++; }); left--; document.getElementById("mmLeft").textContent=left; const row=document.createElement("div"); row.className="mm-row"; row.innerHTML=`<span>${inp.join(" ")}</span><span class="mm-badge">${A}A ${B}B</span>`; document.getElementById("mmHistory").prepend(row); if(A===4){ done=true; document.getElementById("mmBtn").disabled=true; toast("🎉 破解成功！"); } else if(left<=0){ done=true; document.getElementById("mmBtn").disabled=true; toast(`正確密碼是：${sec.join(" ")}`); } inp=[]; rSlots(); }
+  initSudoku(); initMM();
+</script>
+</body>
+</html>
